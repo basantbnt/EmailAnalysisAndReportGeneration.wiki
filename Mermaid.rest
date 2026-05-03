@@ -1,0 +1,39 @@
+sequenceDiagram
+    participant Folder
+    participant Pipeline
+    participant API as FastAPI
+    participant Auth
+    participant ReaderAgent
+    participant SummaryAgent
+    participant EntityAgent
+    participant PriorityAgent
+    participant ReportAgent
+
+    Folder->>Pipeline: New .eml file added
+    Pipeline->>API: POST /analyze-email (X-API-Key)
+
+    API->>Auth: Validate API Key
+    Auth-->>API: Valid / Invalid
+
+    alt Invalid Key
+        API-->>Pipeline: 401 Unauthorized
+    else Valid Key
+        API->>ReaderAgent: Pass .eml file
+        
+        ReaderAgent->>ReaderAgent: Parse & clean email
+        ReaderAgent-->>SummaryAgent: Clean text (handoff)
+
+        SummaryAgent->>SummaryAgent: Generate summary (LLM)
+        SummaryAgent-->>EntityAgent: Summary + text (handoff)
+
+        EntityAgent->>EntityAgent: Extract entities
+        EntityAgent-->>PriorityAgent: Entities + summary (handoff)
+
+        PriorityAgent->>PriorityAgent: Classify priority
+        PriorityAgent-->>ReportAgent: All results (handoff)
+
+        ReportAgent->>ReportAgent: Format JSON output
+
+        ReportAgent-->>API: Final JSON response
+        API-->>Pipeline: Return structured output
+    end
